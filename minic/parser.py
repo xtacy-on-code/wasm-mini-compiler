@@ -32,6 +32,12 @@ class Parser:
 
     def expect(self, kind, what):
         tok = self.peek()
+        if tok.kind != kind and kind == "SEMI" and self.pos > 0:
+            # point just after the previous token: that is where ';' is missing
+            prev = self.tokens[self.pos - 1]
+            raise CompileError("syntax", "missing ';' at the end of this statement",
+                               prev.line, prev.col + len(prev.text), 1,
+                               "every statement ends with ';'")
         if tok.kind != kind:
             found = "end of file" if tok.kind == "EOF" else f"'{tok.text}'"
             raise CompileError("syntax", f"expected {what}, found {found}",
