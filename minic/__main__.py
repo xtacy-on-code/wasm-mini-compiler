@@ -123,6 +123,11 @@ def cmd_report(args):
     print(f"{GREEN}report written to {path}{RESET}")
 
 
+def cmd_serve(args):
+    from .web.server import serve
+    serve(args.port, open_browser=not args.no_browser)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="minic", description="The Mini to WebAssembly compiler")
     sub = p.add_subparsers(dest="command", required=True)
@@ -160,6 +165,11 @@ def main(argv=None):
     rp.add_argument("file")
     rp.add_argument("-o", "--output", default=None)
     rp.set_defaults(func=cmd_report)
+
+    sv = sub.add_parser("serve", help="open the web UI (playground, images, scraper, AI)")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
+    sv.set_defaults(func=cmd_serve)
 
     args = p.parse_args(argv)
     if getattr(args, "all", False):
