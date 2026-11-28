@@ -16,7 +16,7 @@ import struct
 import urllib.parse
 import urllib.request
 
-from wasmtime import Engine, FuncType, Linker, Module, Store, ValType, WasmtimeError
+from wasmtime import Engine, Linker, Module, Store, Trap, WasmtimeError
 
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) MiniCompiler/1.0 (student project)"
 PAGE = 65536
@@ -61,7 +61,7 @@ class Runtime:
         self.heap = exports["heap_base"].value(self.store)
         try:
             exports["main"](self.store)
-        except WasmtimeError as e:
+        except (WasmtimeError, Trap) as e:
             if self.pending is not None:
                 raise MiniRuntimeError(str(self.pending)) from None
             raise MiniRuntimeError(trap_message(e)) from None
