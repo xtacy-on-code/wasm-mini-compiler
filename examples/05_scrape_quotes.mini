@@ -1,0 +1,17 @@
+// Web scraping: download a page and pull data out with CSS selectors.
+// quotes.toscrape.com is a site made for practising scraping.
+let page = fetch("https://quotes.toscrape.com/");
+let quotes = select(page, ".quote .text");
+let authors = select(page, ".quote .author");
+
+print("Found " + str(len(quotes)) + " quotes:");
+let csv = "author,quote\n";
+for i in 0..len(quotes) {
+    print("- " + authors[i] + ": " + quotes[i]);
+    csv = csv + authors[i] + ",\"" + quotes[i] + "\"\n";
+}
+save_text("out/quotes.csv", csv);
+
+for tag in select(page, ".tag-item a") {
+    print("top tag: " + tag);
+}

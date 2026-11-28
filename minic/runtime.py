@@ -180,7 +180,7 @@ class Runtime:
                 raise MiniRuntimeError(f"no such file: {src}")
             with open(src, encoding="utf-8", errors="replace") as f:
                 html = f.read()
-            base = os.path.abspath(src)
+            base = src
         h = self.new(html)
         self.bases[h] = base
         return h

@@ -1,0 +1,28 @@
+// The same scrape -> download -> filter pipeline, on a local page,
+// so the demo works without internet.
+fn grayscale(img: image) {
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let p = get_pixel(img, x, y);
+            let g = (red(p) * 30 + green(p) * 59 + blue(p) * 11) / 100;
+            set_pixel(img, x, y, rgb(g, g, g));
+        }
+    }
+}
+
+let page = fetch("examples/site/index.html");
+print("Page title: " + select(page, "title")[0]);
+
+let names = select(page, ".card .title");
+let prices = select(page, ".card .price");
+let pictures = select_attr(page, ".card img", "src");
+
+let n = 0;
+for url in pictures {
+    let img = load(url);
+    grayscale(img);
+    save(img, "out/gallery/" + str(n + 1) + ".png");
+    print(names[n] + " (" + prices[n] + ")  ->  " + url);
+    n = n + 1;
+}
+print(str(n) + " images scraped and converted to grayscale");
