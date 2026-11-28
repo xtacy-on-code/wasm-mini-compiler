@@ -581,108 +581,13 @@ print(str(min(n, 8)) + " of " + str(n) + " images filtered");
 });
 $("#scrape-code").innerHTML = `<span class="c">// The Mini program for your query appears here.</span>`;
 
-/* ---------------- AI ---------------- */
-const IDEAS = ["make the sunset image black and white", "invert the colours of the sunset", "give the sunset a sepia look"];
-$("#ai-ideas").innerHTML = IDEAS.map((t) => `<button type="button" class="chip">${t}</button>`).join("");
-$("#ai-ideas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("#ai-text").value = b.textContent; $("#ai-text").focus(); } });
-$("#ai-text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ai-form").requestSubmit(); } });
-
-async function loadProviders() {
-  const p = await api("/api/providers");
-  const names = { gemini: "Gemini", anthropic: "Claude", openai: "OpenAI", demo: "Demo (offline)" };
-  $("#provider").innerHTML = p.available.map((k) => `<option value="${k}" ${k === p.default ? "selected" : ""}>${names[k] || k}</option>`).join("");
-}
-
-function step(cls, bullet, title, body = "") {
-  const li = document.createElement("li");
-  li.className = "step " + cls;
-  li.innerHTML = `<span class="bullet">${bullet}</span><h3>${title}</h3>${body}`;
-  $("#timeline").appendChild(li);
-  li.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  return li;
-}
-function markTypos(html, report) {
-  const m = report.match(/'(\w+)'/);
-  return m ? html.replace(new RegExp(`\\b${m[1]}\\b`, "g"), `<span class="typo">${m[1]}</span>`) : html;
-}
-
-$("#ai-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const request = $("#ai-text").value.trim();
-  if (!request) return;
-  const btn = $("#ai-go");
-  busy(btn, true);
-  $("#timeline").innerHTML = "";
-  let waiting = null, lastCode = null;
-  try {
-    const resp = await fetch("/api/ask", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ request, provider: $("#provider").value }),
-    });
-    const reader = resp.body.getReader(), dec = new TextDecoder();
-    let buf = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let nl;
-      while ((nl = buf.indexOf("\n")) >= 0) {
-        const ev = JSON.parse(buf.slice(0, nl));
-        buf = buf.slice(nl + 1);
-        if (ev.type === "asking") {
-          waiting = step("info", ev.attempt, `Attempt ${ev.attempt} <span class="muted">· asking ${esc(ev.provider)}</span> <span class="thinking"><i></i><i></i><i></i></span>`);
-        } else if (ev.type === "code") {
-          $(".thinking", waiting)?.remove();
-          lastCode = document.createElement("div");
-          lastCode.className = "card";
-          lastCode.innerHTML = `<pre class="code">${hlMiniBlock(ev.source)}</pre>`;
-          waiting.appendChild(lastCode);
-          lastCode.dataset.source = ev.source;
-        } else if (ev.type === "rejected") {
-          waiting.classList.replace("info", "bad");
-          $("h3", waiting).innerHTML = `Attempt ${ev.attempt} <span class="muted">· rejected by the compiler${ev.retrying ? " — errors sent back to the model" : ""}</span>`;
-          $("pre", lastCode).innerHTML = markTypos($("pre", lastCode).innerHTML, ev.report);
-          const err = document.createElement("div");
-          err.className = "card err";
-          err.innerHTML = `<pre class="code">${esc(ev.report)}</pre>`;
-          waiting.appendChild(err);
-        } else if (ev.type === "accepted") {
-          waiting.classList.replace("info", "good");
-          $("h3", waiting).innerHTML = `Attempt ${ev.attempt} <span class="muted">· accepted — type-checked and compiled</span>
-            <span class="bar-gap"></span><button class="link" id="ai-open">Open in Playground →</button>`;
-          const src = lastCode.dataset.source;
-          $("#ai-open").addEventListener("click", () => openInPlayground(src));
-        } else if (ev.type === "result") {
-          const imgs = (ev.files || []).filter((f) => /\.(png|jpe?g)$/i.test(f.path));
-          const before = ev.loaded && ev.loaded[0];
-          step("good", "✓", `Ran as WebAssembly <span class="muted">· ${ms(ev.timings.run)}</span>`,
-            `<div class="card"><div class="console">${ev.output.map((l) => `<div class="line">${esc(l)}</div>`).join("")}</div>
-             ${imgs.length ? `<div class="gallery">${before ? `<figure><img src="${before.url}" alt=""><figcaption>before</figcaption></figure>` : ""}${imgs.map((f) =>
-               `<figure><img src="${f.url}" alt=""><figcaption>${esc(f.path)}</figcaption></figure>`).join("")}</div>` : ""}</div>
-             <div class="card"><div class="section-label">The program, explained back in English</div><div class="english">${englishHtml(ev.english)}</div></div>`);
-        } else if (ev.type === "gave_up") {
-          step("bad", "!", `Gave up after ${ev.attempts} attempts`, `<p class="muted">The compiler never accepted the model's program, so nothing ran.</p>`);
-        } else if (ev.type === "ai_error") {
-          if (waiting) waiting.classList.replace("info", "bad");
-          step("bad", "!", "The AI provider returned an error", `<div class="card err"><pre class="code">${esc(ev.message)}</pre></div>`);
-        }
-      }
-    }
-  } catch (err) {
-    toast("Could not reach the compiler server");
-  } finally {
-    busy(btn, false);
-  }
-});
-
 /* ---------------- start ---------------- */
 editor.value = RUNNING_EXAMPLE;
 renderPipeline(null);
 renderStudioControls();
 loadExamples().catch(() => toast("Server not reachable"));
-loadProviders().catch(() => {});
 runPlayground();
 const start = location.hash.slice(1);
-show(["playground", "studio", "scraper", "ai"].includes(start) ? start : "playground");
+show(["playground", "studio", "scraper"].includes(start) ? start : "playground");
 requestAnimationFrame(moveGlider);
 applyFilter();
