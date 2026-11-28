@@ -58,7 +58,7 @@ python -m minic run examples/01_hello.mini --all       # show tokens, AST, symbo
 python -m minic report examples/04_image_filters.mini  # out/report_04_image_filters.html
 python -m minic explain examples/03_functions.mini
 python -m minic ask "invert the colours of examples/assets/sunset.png" --provider demo --run
-python -m pytest -q                                    # 48 tests
+python -m pytest -q                                    # 49 tests
 ```
 
 ## Compiler pipeline
@@ -118,7 +118,7 @@ String literals are stored in a data segment. The module exports `heap_base`, an
 
 | Group | Functions |
 |---|---|
-| Output | `print(int / str / bool)`, `str(int)`, `save_text(str, path)` |
+| Output | `print(int / str / bool)`, `str(int)`, `save_text(path, text)` |
 | Strings & lists | `len`, `contains`, `join(list, sep)`, `xs[i]` |
 | Web | `fetch(url)`, `select(html, css)`, `select_attr(html, css, attr)` |
 | Images | `load(path_or_url)`, `new_image(w, h)`, `copy`, `save`, `width`, `height` |
@@ -174,4 +174,4 @@ See `examples/errors/` for one example of each phase: lexical, syntax, semantic,
 
 ## Tests
 
-`python -m pytest -q` runs 48 tests: language behaviour, every error class, pixel-exact filter checks, scraping over a real local HTTP server, and the AI repair loop with mocked providers.
+`python -m pytest -q` runs 49 tests: language behaviour, every error class, pixel-exact filter checks, scraping over a real local HTTP server, and the AI repair loop with mocked providers.
