@@ -1,6 +1,6 @@
 # Mini → WebAssembly Compiler
 
-A compiler for **Mini**, a small C-like language with built-in **image processing**, **web scraping** and an **English-to-code AI front end**. Mini is compiled to **WebAssembly** and run with wasmtime.
+A compiler for **Mini**, a small C-like language with built-in **image processing** and **web scraping**. Mini is compiled to **WebAssembly** and run with wasmtime.
 
 Compiler Design mini project, IIT Bhilai:
 
@@ -39,7 +39,6 @@ The pixel loop above runs as **compiled WebAssembly**. `get_pixel` and `set_pixe
 | **Language** | `int bool str image list` types, functions with recursion, `if / else if`, `while`, `for i in a..b`, `for x in list`, indexing, string concatenation |
 | **Images** | load from a file **or URL**, read/write pixels, create, copy, save PNG/JPG; filters such as grayscale, sepia, blur and edge detection are written in Mini itself |
 | **Web scraping** | `fetch` a URL, `select` with CSS selectors, `select_attr` for links and image URLs (relative URLs are resolved), `save_text` for CSV |
-| **AI** | `ask "make the image sepia"` turns English into Mini. Every answer goes through the real compiler, and any errors are sent back to the model until it compiles |
 | **Explain** | `explain` turns code back into plain English |
 | **Errors** | Rust-style messages with the source line, a caret, a hint and "did you mean"; all errors are reported in one go |
 | **Optimisation** | constant folding (`1024 * 768` → `786432`), with 32-bit wrap-around and C-style division |
@@ -57,8 +56,8 @@ python -m minic run examples/07_offline_gallery.mini   # scrape + filter, no int
 python -m minic run examples/01_hello.mini --all       # show tokens, AST, symbols, WAT
 python -m minic report examples/04_image_filters.mini  # out/report_04_image_filters.html
 python -m minic explain examples/03_functions.mini
-python -m minic ask "invert the colours of examples/assets/sunset.png" --provider demo --run
-python -m pytest -q                                    # 49 tests
+python -m minic serve                                  # web interface
+python -m pytest -q                                    # 48 tests
 ```
 
 ## Compiler pipeline
@@ -90,7 +89,7 @@ module.wat ──wasmtime──► machine code ──► runs, calls host impor
 | `minic/lower.py` | Lowering and constant folding |
 | `minic/codegen.py`, `prelude.py` | Code generation to WAT |
 | `minic/runtime.py` | Host runtime: memory, strings, images, HTTP, HTML |
-| `minic/ai.py`, `explain.py` | English → Mini and Mini → English |
+| `minic/explain.py` | Mini → plain English |
 | `minic/errors.py` | Diagnostics |
 | `minic/printer.py`, `report.py` | Phase views and the HTML report |
 
@@ -127,26 +126,6 @@ String literals are stored in a data segment. The module exports `heap_base`, an
 
 Built-ins are compiled in one of three ways: **inline instructions** (`width` is a single `i32.load`), **prelude functions** written in WAT (`get_pixel`, `rgb`), or **host imports** (`fetch`, `load`). Only the ones a program uses end up in the module.
 
-## AI: English → Mini
-
-```
-English request ──► LLM ──► Mini code ──► our compiler ──✗ errors──┐
-                     ▲                       │                     │
-                     └───── "fix these" ◄────┘◄────────────────────┘
-                                             ✓ compiles → run
-```
-
-The model is never trusted: its code goes through the same lexer, parser and type checker as hand-written code. Compiler errors (with "did you mean") are sent back to it, for up to 3 attempts.
-
-| Provider | Environment variable | Default model |
-|---|---|---|
-| `gemini` | `GEMINI_API_KEY` | `gemini-flash-latest` |
-| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
-| `openai` (or any compatible server, e.g. Ollama) | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` | `gpt-4o-mini` |
-| `demo` | none (offline; its first answer contains a deliberate typo so you can see the repair loop) | — |
-
-Choose with `--provider`, `MINI_AI_PROVIDER` or `MINI_AI_MODEL`. With no flag, the first key found is used.
-
 ## Error messages
 
 ```
@@ -174,7 +153,7 @@ See `examples/errors/` for one example of each phase: lexical, syntax, semantic,
 
 ## Tests
 
-`python -m pytest -q` runs 49 tests: language behaviour, every error class, pixel-exact filter checks, scraping over a real local HTTP server, and the AI repair loop with mocked providers.
+`python -m pytest -q` runs 48 tests: language behaviour, every error class, pixel-exact filter checks, scraping over a real local HTTP server, the English explainer, constant folding and the web backend.
 
 ## Web interface
 
@@ -187,6 +166,5 @@ python -m minic serve        # opens http://localhost:8000
 | **Playground** | editor with syntax highlighting; every phase live (tokens, syntax tree, symbol table, WebAssembly, English), timings per phase, errors underlined in the code |
 | **Image Studio** | pick a sample, a URL or your own image; a filter written in Mini is compiled and run; before/after slider |
 | **Scraper** | page + CSS selector → the Mini program is generated and run; image results can be downloaded and filtered in one click |
-| **English → Code** | the AI repair loop, live: each attempt, the compiler's verdict, the final run and its English explanation |
 
 The server uses only the Python standard library (`minic/web/server.py`); the page is plain HTML, CSS and JavaScript with no build step.
