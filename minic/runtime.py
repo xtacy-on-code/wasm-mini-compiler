@@ -40,6 +40,7 @@ class Runtime:
         self.soups = {}             # handle -> parsed HTML (cached)
         self.literals = {}          # (offset, length) -> handle
         self.saved = []             # files written by the program
+        self.loaded = []            # images the program loaded
         self.notes = []             # messages for the user (e.g. image resized)
         self.pending = None
 
@@ -230,6 +231,7 @@ class Runtime:
     def host_image_load(self, src_h):
         from PIL import Image
         src = self.get(src_h, "string")
+        self.loaded.append(src)
         try:
             img = Image.open(io.BytesIO(self.image_bytes(src))).convert("RGBA")
         except MiniRuntimeError:
