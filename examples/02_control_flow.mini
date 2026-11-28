@@ -1,0 +1,25 @@
+// if / else if / else, while loops and for loops.
+let total = 0;
+for i in 1..11 {
+    total = total + i;
+}
+print("sum of 1 to 10 = " + str(total));
+
+let n = 27;
+let steps = 0;
+while (n != 1) {               // the Collatz sequence
+    if (n % 2 == 0) {
+        n = n / 2;
+    } else {
+        n = 3 * n + 1;
+    }
+    steps = steps + 1;
+}
+print("27 reaches 1 in " + str(steps) + " steps");
+
+for x in 1..16 {
+    if (x % 15 == 0) { print("FizzBuzz"); }
+    else if (x % 3 == 0) { print("Fizz"); }
+    else if (x % 5 == 0) { print("Buzz"); }
+    else { print(x); }
+}

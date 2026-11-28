@@ -1,0 +1,11 @@
+// The basics: variables, arithmetic, strings and printing.
+let name = "Mini";
+let year = 2026;
+print("Hello from " + name + "!");
+print("Compiled to WebAssembly in " + str(year));
+print(2 + 3 * 4);          // precedence: 14
+print((2 + 3) * 4);        // brackets: 20
+print(10 - 3 - 2);         // left associativity: 5
+print(-7 / 2);             // rounds toward zero: -3
+print(17 % 5);             // remainder: 2
+print(1024 * 768);         // folded at compile time

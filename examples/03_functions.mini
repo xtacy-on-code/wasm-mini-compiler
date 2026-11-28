@@ -1,0 +1,37 @@
+// Functions: parameters, return values and recursion.
+fn factorial(n: int) -> int {
+    if (n <= 1) { return 1; }
+    return n * factorial(n - 1);
+}
+
+fn fib(n: int) -> int {
+    if (n < 2) { return n; }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn gcd(a: int, b: int) -> int {
+    while (b != 0) {
+        let t = a % b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+fn is_prime(n: int) -> bool {
+    if (n < 2) { return false; }
+    for d in 2..n {
+        if (d * d > n) { return true; }
+        if (n % d == 0) { return false; }
+    }
+    return true;
+}
+
+print("10! = " + str(factorial(10)));
+print("fib(20) = " + str(fib(20)));
+print("gcd(84, 36) = " + str(gcd(84, 36)));
+let primes = "";
+for k in 2..40 {
+    if (is_prime(k)) { primes = primes + str(k) + " "; }
+}
+print("primes: " + primes);
