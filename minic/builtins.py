@@ -92,3 +92,4 @@ for _overloads in BUILTINS.values():
 IMPORT_ARITY["str_concat"] = (2, True)
 IMPORT_ARITY["str_eq"] = (2, True)
 IMPORT_ARITY["list_get"] = (2, True)
+IMPORT_ARITY["str_lit"] = (2, True)     # (offset, length) of a literal in the data segment
