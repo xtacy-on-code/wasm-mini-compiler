@@ -1,0 +1,3 @@
+let count = 5;
+let label = "items: " + count;
+if (count) { print(label); }
