@@ -88,6 +88,9 @@ def tokenize(source):
             while j < n and (source[j].isalnum() or source[j] == "_"):
                 j += 1
             text = source[i:j]
+            if text.startswith("__"):
+                error(f"names starting with '__' are reserved", len(text),
+                      "the compiler uses them for hidden variables")
             tokens.append(Token(KEYWORDS.get(text, "ID"), text, line, start_col))
             col += j - i
             i = j

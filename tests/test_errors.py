@@ -84,3 +84,7 @@ def test_runtime_divide_by_zero_trap():
 def test_list_index_out_of_range():
     with pytest.raises(MiniRuntimeError, match="out of range"):
         run('let xs = select("<p>a</p>", "p"); print(xs[5]);')
+
+
+def test_double_underscore_names_are_reserved():
+    assert "reserved" in errors("let __end1 = 3;")[0]
