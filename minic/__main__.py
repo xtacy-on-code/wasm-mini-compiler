@@ -3,7 +3,7 @@
     python -m minic run FILE [--tokens] [--ast] [--symbols] [--wat] [--no-opt]
     python -m minic build FILE [-o OUT.wat] [--wasm OUT.wasm]
     python -m minic explain FILE
-    python -m minic ask "describe a program in English" [--run] [--save FILE]
+    python -m minic serve [--port 8000]
     python -m minic report FILE [-o out/report.html]
 """
 import argparse
@@ -101,21 +101,6 @@ def cmd_explain(args):
     print(explain(c.ast))
 
 
-def cmd_ask(args):
-    from .ai import ask
-    result = ask(args.request, provider=args.provider, attempts=args.attempts)
-    if result is None:
-        sys.exit(1)
-    if args.save:
-        if os.path.dirname(args.save):
-            os.makedirs(os.path.dirname(args.save), exist_ok=True)
-        with open(args.save, "w", encoding="utf-8") as f:
-            f.write(result.source)
-        print(f"{GREEN}saved {args.save}{RESET}")
-    if args.run:
-        run_wat(result.compilation.wat)
-
-
 def cmd_report(args):
     from .report import write_report
     source = read(args.file)
@@ -152,21 +137,12 @@ def main(argv=None):
     e.add_argument("file")
     e.set_defaults(func=cmd_explain)
 
-    a = sub.add_parser("ask", help="write a program from an English request (AI)")
-    a.add_argument("request")
-    a.add_argument("--provider", default=None,
-                   help="gemini, anthropic, openai or demo (default: from environment)")
-    a.add_argument("--attempts", type=int, default=3)
-    a.add_argument("--run", action="store_true", help="run the program afterwards")
-    a.add_argument("--save", metavar="FILE", help="save the program to a file")
-    a.set_defaults(func=cmd_ask)
-
     rp = sub.add_parser("report", help="write an HTML page showing every phase")
     rp.add_argument("file")
     rp.add_argument("-o", "--output", default=None)
     rp.set_defaults(func=cmd_report)
 
-    sv = sub.add_parser("serve", help="open the web UI (playground, images, scraper, AI)")
+    sv = sub.add_parser("serve", help="open the web UI (playground, image studio, scraper)")
     sv.add_argument("--port", type=int, default=8000)
     sv.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
     sv.set_defaults(func=cmd_serve)

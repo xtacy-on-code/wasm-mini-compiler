@@ -5,9 +5,7 @@
 Only the Python standard library is used. The API is JSON over HTTP:
 
     GET  /api/examples      the example programs
-    GET  /api/providers     which AI providers have a key set
     POST /api/compile       compile (and run) a program; every phase comes back
-    POST /api/ask           English -> Mini, streamed as one JSON object per line
     POST /api/upload        save an uploaded image under out/uploads/
     GET  /files/<path>      images and files from examples/ and out/
 """
@@ -23,7 +21,6 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-from .. import ai
 from ..codegen import generate
 from ..errors import CompileError, CompileErrors
 from ..explain import explain
@@ -126,13 +123,6 @@ def examples():
     return items
 
 
-def providers():
-    have = {"gemini": "GEMINI_API_KEY", "anthropic": "ANTHROPIC_API_KEY",
-            "openai": "OPENAI_API_KEY"}
-    found = [p for p, key in have.items() if os.environ.get(key)]
-    return {"available": found + ["demo"], "default": ai.pick_provider()}
-
-
 # ---------- HTTP ----------
 
 class Handler(BaseHTTPRequestHandler):
@@ -173,8 +163,6 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path == "/api/examples":
             return self.send_json(examples())
-        if path == "/api/providers":
-            return self.send_json(providers())
         if path.startswith("/files/"):
             rel = os.path.normpath(path[len("/files/"):])
             if rel.split(os.sep)[0] not in SERVED_DIRS or rel.startswith(".."):
@@ -209,29 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 f.write(raw)
             return self.send_json({"path": rel, "url": "/" + "files/" + rel})
 
-        if path == "/api/ask":
-            return self.stream_ask(data)
         return self.send_error(404)
-
-    def stream_ask(self, data):
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson")
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-
-        def emit(event):
-            try:
-                self.wfile.write((json.dumps(event) + "\n").encode())
-                self.wfile.flush()
-            except BrokenPipeError:
-                pass
-
-        with LOCK:
-            result = ai.ask(data.get("request", ""), provider=data.get("provider") or None,
-                            attempts=int(data.get("attempts", 3)), say=lambda s: None,
-                            events=emit)
-            if result is not None:
-                emit({"type": "result", **compile_and_run(result.source)})
 
 
 def serve(port=8000, open_browser=True):
