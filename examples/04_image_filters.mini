@@ -1,0 +1,126 @@
+// Image filters written in Mini. Pixel reads and writes compile to
+// direct WebAssembly memory loads and stores, so they are fast.
+// Works with a URL too: load("https://picsum.photos/seed/mini/640/420")
+
+fn grayscale(img: image) {
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let p = get_pixel(img, x, y);
+            let g = (red(p) * 30 + green(p) * 59 + blue(p) * 11) / 100;
+            set_pixel(img, x, y, rgb(g, g, g));
+        }
+    }
+}
+
+fn invert(img: image) {
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let p = get_pixel(img, x, y);
+            set_pixel(img, x, y, rgb(255 - red(p), 255 - green(p), 255 - blue(p)));
+        }
+    }
+}
+
+fn sepia(img: image) {
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let p = get_pixel(img, x, y);
+            let r = red(p);
+            let g = green(p);
+            let b = blue(p);
+            set_pixel(img, x, y, rgb((r * 393 + g * 769 + b * 189) / 1000,
+                                     (r * 349 + g * 686 + b * 168) / 1000,
+                                     (r * 272 + g * 534 + b * 131) / 1000));
+        }
+    }
+}
+
+fn brighten(img: image, amount: int) {
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let p = get_pixel(img, x, y);
+            set_pixel(img, x, y, rgb(red(p) + amount, green(p) + amount, blue(p) + amount));
+        }
+    }
+}
+
+// 3x3 box blur: average each pixel with its 8 neighbours.
+fn blur(img: image) {
+    let src = copy(img);
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let r = 0;
+            let g = 0;
+            let b = 0;
+            for dy in 0..3 {
+                for dx in 0..3 {
+                    let p = get_pixel(src, x + dx - 1, y + dy - 1);
+                    r = r + red(p);
+                    g = g + green(p);
+                    b = b + blue(p);
+                }
+            }
+            set_pixel(img, x, y, rgb(r / 9, g / 9, b / 9));
+        }
+    }
+}
+
+// Brightness of a colour (0-255).
+fn lum(p: int) -> int {
+    return (red(p) + green(p) + blue(p)) / 3;
+}
+
+// Edge detection: big brightness changes become dark lines.
+fn edges(img: image) {
+    let src = copy(img);
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            let gx = lum(get_pixel(src, x + 1, y)) - lum(get_pixel(src, x - 1, y));
+            let gy = lum(get_pixel(src, x, y + 1)) - lum(get_pixel(src, x, y - 1));
+            let v = 255 - (abs(gx) + abs(gy)) * 3;
+            set_pixel(img, x, y, rgb(v, v, v));
+        }
+    }
+}
+
+fn pixelate(img: image, size: int) {
+    for y in 0..height(img) {
+        for x in 0..width(img) {
+            set_pixel(img, x, y, get_pixel(img, x - x % size, y - y % size));
+        }
+    }
+}
+
+let source = "examples/assets/sunset.png";
+
+let a = load(source);
+grayscale(a);
+save(a, "out/filters/grayscale.png");
+
+let b = load(source);
+invert(b);
+save(b, "out/filters/invert.png");
+
+let c = load(source);
+sepia(c);
+save(c, "out/filters/sepia.png");
+
+let d = load(source);
+brighten(d, 60);
+save(d, "out/filters/bright.png");
+
+let e = load(source);
+blur(e);
+blur(e);
+save(e, "out/filters/blur.png");
+
+let f = load(source);
+edges(f);
+save(f, "out/filters/edges.png");
+
+let g = load(source);
+pixelate(g, 12);
+save(g, "out/filters/pixelate.png");
+
+print("image is " + str(width(a)) + " x " + str(height(a)) + " pixels");
+print("7 filtered images saved in out/filters/");
