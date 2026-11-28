@@ -175,3 +175,18 @@ See `examples/errors/` for one example of each phase: lexical, syntax, semantic,
 ## Tests
 
 `python -m pytest -q` runs 49 tests: language behaviour, every error class, pixel-exact filter checks, scraping over a real local HTTP server, and the AI repair loop with mocked providers.
+
+## Web interface
+
+```bash
+python -m minic serve        # opens http://localhost:8000
+```
+
+| Screen | What it shows |
+|---|---|
+| **Playground** | editor with syntax highlighting; every phase live (tokens, syntax tree, symbol table, WebAssembly, English), timings per phase, errors underlined in the code |
+| **Image Studio** | pick a sample, a URL or your own image; a filter written in Mini is compiled and run; before/after slider |
+| **Scraper** | page + CSS selector → the Mini program is generated and run; image results can be downloaded and filtered in one click |
+| **English → Code** | the AI repair loop, live: each attempt, the compiler's verdict, the final run and its English explanation |
+
+The server uses only the Python standard library (`minic/web/server.py`); the page is plain HTML, CSS and JavaScript with no build step.
