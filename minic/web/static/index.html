@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Mini → WebAssembly</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%238b7cff'/><path d='M9 22V10l7 7 7-7v12' stroke='white' stroke-width='3' fill='none' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M9 22V10l7 7 7-7v12"/></svg></span>
+    <span class="brand-name">mini</span><span class="brand-arrow">→ wasm</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Screens">
+    <button role="tab" data-view="playground" aria-selected="true">Playground</button>
+    <button role="tab" data-view="studio" aria-selected="false">Image Studio</button>
+    <button role="tab" data-view="scraper" aria-selected="false">Scraper</button>
+    <button role="tab" data-view="ai" aria-selected="false">English → Code</button>
+    <span class="tab-glider" aria-hidden="true"></span>
+  </nav>
+  <div class="top-right">
+    <span class="pill"><span class="dot ok"></span>wasmtime · local</span>
+  </div>
+</header>
+
+<main>
+<!-- ================= PLAYGROUND ================= -->
+<section class="view" id="view-playground" data-active>
+  <div class="split">
+    <div class="pane editor-pane">
+      <div class="bar">
+        <label class="select">
+          <span class="sr">Example</span>
+          <select id="example"></select>
+        </label>
+        <div class="bar-gap"></div>
+        <label class="switch" title="Constant folding">
+          <input type="checkbox" id="optimize" checked>
+          <span class="track"><span class="thumb"></span></span>
+          <span>Optimise</span>
+        </label>
+        <button class="btn primary" id="run">Run <kbd>⌘ ↵</kbd></button>
+      </div>
+      <div class="editor" id="editor"></div>
+    </div>
+
+    <div class="pane inspector">
+      <ol class="pipeline" id="pipeline" aria-label="Compiler phases"></ol>
+      <div class="subtabs" role="tablist" id="subtabs">
+        <button data-tab="output" aria-selected="true">Output</button>
+        <button data-tab="tokens">Tokens</button>
+        <button data-tab="tree">Syntax tree</button>
+        <button data-tab="symbols">Symbols</button>
+        <button data-tab="wat">WebAssembly</button>
+        <button data-tab="english">English</button>
+      </div>
+      <div class="tabbody" id="tabbody">
+        <div class="empty">Press <b>Run</b> to compile.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= IMAGE STUDIO ================= -->
+<section class="view" id="view-studio">
+  <div class="studio">
+    <aside class="pane controls">
+      <h2>Image</h2>
+      <div class="thumbs" id="sources"></div>
+      <div class="field">
+        <label for="img-url">or an image URL</label>
+        <input id="img-url" type="url" placeholder="https://…/photo.jpg" autocomplete="off" spellcheck="false">
+      </div>
+      <label class="drop" id="drop">
+        <input type="file" id="upload" accept="image/*" hidden>
+        <span>Drop an image or <u>browse</u></span>
+      </label>
+
+      <h2>Filter <small>written in Mini</small></h2>
+      <div class="chips" id="filters"></div>
+      <button class="btn primary wide" id="apply">Compile &amp; apply</button>
+      <p class="hint">The filter is compiled to WebAssembly and runs on every pixel in linear memory.</p>
+    </aside>
+
+    <div class="pane stage">
+      <div class="compare" id="compare">
+        <div class="empty">Pick an image and a filter.</div>
+      </div>
+      <div class="stats" id="studio-stats"></div>
+      <details class="codebox" id="studio-code">
+        <summary>Generated Mini program <button class="link" id="studio-open">Open in Playground →</button></summary>
+        <pre class="code"></pre>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCRAPER ================= -->
+<section class="view" id="view-scraper">
+  <div class="scraper">
+    <form class="pane query" id="scrape-form">
+      <div class="presets" id="presets"></div>
+      <div class="row">
+        <div class="field grow">
+          <label for="s-url">Page</label>
+          <input id="s-url" required spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field grow">
+          <label for="s-sel">CSS selector</label>
+          <input id="s-sel" required spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field small">
+          <label for="s-attr">Attribute <small>(optional)</small></label>
+          <input id="s-attr" placeholder="text" spellcheck="false" autocomplete="off">
+        </div>
+        <button class="btn primary" type="submit" id="scrape">Scrape</button>
+      </div>
+    </form>
+    <div class="scrape-out">
+      <div class="pane">
+        <div class="pane-head">Generated Mini <span class="muted" id="scrape-time"></span></div>
+        <pre class="code" id="scrape-code"></pre>
+      </div>
+      <div class="pane">
+        <div class="pane-head">Results <span class="muted" id="scrape-count"></span>
+          <span class="bar-gap"></span>
+          <label class="select tiny"><span class="sr">Filter</span><select id="scrape-filter"></select></label>
+          <button class="btn" id="scrape-images" disabled>Download &amp; filter images</button>
+        </div>
+        <div class="results" id="scrape-results"><div class="empty">Choose a preset or type a page and selector.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AI ================= -->
+<section class="view" id="view-ai">
+  <div class="ai">
+    <div class="ai-hero">
+      <h1>Describe it. <span>The compiler checks it.</span></h1>
+      <p>An LLM writes Mini from plain English. Our compiler is the judge: errors go back to the model until the program compiles, then it runs as WebAssembly.</p>
+    </div>
+    <form class="prompt" id="ai-form">
+      <textarea id="ai-text" rows="2" placeholder="e.g. make the sunset image black and white" required></textarea>
+      <div class="prompt-bar">
+        <div class="chips small" id="ai-ideas"></div>
+        <span class="bar-gap"></span>
+        <label class="select tiny"><span class="sr">AI provider</span><select id="provider"></select></label>
+        <button class="btn primary" id="ai-go">Generate</button>
+      </div>
+    </form>
+    <ol class="timeline" id="timeline"></ol>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
