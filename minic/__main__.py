@@ -107,6 +107,8 @@ def cmd_ask(args):
     if result is None:
         sys.exit(1)
     if args.save:
+        if os.path.dirname(args.save):
+            os.makedirs(os.path.dirname(args.save), exist_ok=True)
         with open(args.save, "w", encoding="utf-8") as f:
             f.write(result.source)
         print(f"{GREEN}saved {args.save}{RESET}")
