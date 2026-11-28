@@ -208,7 +208,9 @@ def extract_code(reply):
 
 # ---------- the loop ----------
 
-def ask(request, provider=None, attempts=3, say=print, model=None):
+def ask(request, provider=None, attempts=3, say=print, model=None, events=None):
+    """English -> Mini. `events`, if given, receives one dict per step (for the web UI)."""
+    emit = events or (lambda e: None)
     provider = pick_provider(provider)
     if provider not in PROVIDERS:
         say(f"unknown provider '{provider}'; choose from {', '.join(PROVIDERS)}")
@@ -222,19 +224,24 @@ def ask(request, provider=None, attempts=3, say=print, model=None):
 
     for attempt in range(1, attempts + 1):
         say(f"\n--- attempt {attempt}: asking the AI ---")
+        emit({"type": "asking", "attempt": attempt, "provider": provider})
         try:
             reply = call(messages, model)
         except (RuntimeError, KeyError, IndexError) as e:
             say(f"AI error: {e}")
+            emit({"type": "ai_error", "message": str(e)})
             return None
         source = extract_code(reply)
         say(source.rstrip())
+        emit({"type": "code", "attempt": attempt, "source": source})
         try:
             compilation = compile_source(source)
         except (CompileError, CompileErrors) as e:
             report = e.format(source, "ai.mini")
             say("\n--- compiler: REJECTED ---")
             say(report)
+            emit({"type": "rejected", "attempt": attempt, "report": report,
+                  "retrying": attempt < attempts})
             if attempt < attempts:
                 say("--- sending the errors back to the AI ---")
             messages += [
@@ -245,7 +252,9 @@ def ask(request, provider=None, attempts=3, say=print, model=None):
             ]
             continue
         say(f"\n--- compiler: ACCEPTED on attempt {attempt} ---")
+        emit({"type": "accepted", "attempt": attempt})
         return AskResult(source, compilation, attempt)
 
     say(f"\nThe AI could not produce a valid program in {attempts} attempts.")
+    emit({"type": "gave_up", "attempts": attempts})
     return None
